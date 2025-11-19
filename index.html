@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tic Tac Toe Mobile</title>
+
+<!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+  :root {
+    --bg1: #0f1724;
+    --bg2: #081226;
+    --panel: rgba(255,255,255,0.04);
+    --accent: #00d1ff;
+    --accent-2: #ff4d6d;
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(0,209,255,0.03), transparent 8%),
+                radial-gradient(900px 500px at 90% 90%, rgba(255,77,109,0.03), transparent 8%),
+                linear-gradient(180deg,var(--bg1), var(--bg2));
+    color: #e6eef6;
+    overflow-y: auto;
+  }
+
+  .container-root {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .card-app {
+    width: 100%;
+    max-width: 100%;
+    min-height: auto;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 40px rgba(0,209,255,0.03) inset;
+  }
+
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+  }
+
+  h1.title {
+    margin:0;
+    font-size:1.6rem;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .subtitle {
+    margin:0;
+    font-size:0.9rem;
+    color: rgba(230,238,246,0.7);
+  }
+
+  .controls {
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+
+  .game-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+
+  .left-panel, .right-panel {
+    flex: 1 1 100%;
+    max-width: 420px;
+  }
+
+  .left-panel {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 6px 20px rgba(2,6,23,0.6);
+  }
+
+  .board-grid {
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1/1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 20px rgba(0,209,255,0.02) inset;
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .cell {
+    background: var(--glass);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 48px;
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+    transition: transform 160ms, box-shadow 160ms;
+  }
+  .cell:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 18px 36px rgba(0,0,0,0.65); }
+  .cell.x { color: var(--accent); }
+  .cell.o { color: var(--accent-2); }
+
+  .modal-content {
+    background: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.02));
+    border-radius:12px;
+    border:none;
+  }
+
+  .locked-overlay {
+    position:absolute;
+    inset:0;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.7));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    color:#fff;
+    font-weight:700;
+    border-radius:16px;
+    gap:12px;
+    flex-direction:column;
+    text-align:center;
+  }
+
+  @media (min-width: 600px) {
+    .left-panel, .right-panel { flex: 1 1 48%; }
+    .game-area { flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+<div class="container-root">
+  <div class="card-app">
+    <div class="header-row">
+      <div>
+        <h1 class="title">Tic Tac Toe</h1>
+        <p class="subtitle">Lose = math question • 5 chances</p>
+      </div>
+      <div class="controls">
+        <select id="difficulty" class="form-select form-select-sm">
+          <option value="easy">Easy AI</option>
+          <option value="medium" selected>Medium AI</option>
+          <option value="hard">Hard AI</option>
+        </select>
+        <button id="resetBtn" class="btn btn-outline-light btn-sm">Reset</button>
+      </div>
+    </div>
+
+    <div class="game-area">
+      <div class="left-panel">
+        <div>Status: <span id="statusText">Your turn</span></div>
+        <div>Attempts left: <span id="attemptsText">5</span></div>
+      </div>
+
+      <div class="right-panel">
+        <div class="board-grid" id="boardGrid"></div>
+      </div>
+    </div>
+
+    <div id="lockedOverlay" style="display:none;" class="locked-overlay">
+      <div>Game locked — no more attempts.</div>
+      <div>Refresh to play again.</div>
+      <button class="btn btn-light btn-sm" onclick="location.reload()">Refresh</button>
+    </div>
+  </div>
+</div>
+
+<!-- Question modal -->
+<div class="modal fade" id="questionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3 text-light">
+      <div class="modal-header border-0 p-0 mb-2">
+        <h5 class="modal-title">Math Challenge</h5>
+      </div>
+      <div class="modal-body">
+        <div id="questionText" style="font-size:1.05rem;"></div>
+        <input id="answerInput" class="form-control mt-3" type="number" placeholder="Enter your answer">
+        <div style="margin-top:10px; font-weight:600; color:#ffcece">Attempts left: <span id="modalAttempts">5</span></div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-primary" id="submitAnswerBtn">Submit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+let board = Array(9).fill('');
+let gameOver = false;
+let attempts = 5;
+let correctAnswer = 0;
+let modalInstance = new bootstrap.Modal(document.getElementById('questionModal'), { keyboard: false, backdrop: 'static' });
+
+const boardGrid = document.getElementById('boardGrid');
+const attemptsText = document.getElementById('attemptsText');
+const statusText = document.getElementById('statusText');
+const lockedOverlay = document.getElementById('lockedOverlay');
+
+function buildCells(){
+  boardGrid.innerHTML = '';
+  for(let i=0;i<9;i++){
+    const cell = document.createElement('div');
+    cell.className='cell';
+    cell.dataset.index=i;
+    cell.addEventListener('click',()=>playerMove(i));
+    boardGrid.appendChild(cell);
+  }
+}
+buildCells();
+
+function paintCell(i,mark){
+  const ele = boardGrid.querySelector(`.cell[data-index="${i}"]`);
+  ele.textContent = mark;
+  ele.classList.add(mark==='X'?'x':'o');
+}
+
+function resetBoard(fullReset=false){
+  board = Array(9).fill('');
+  gameOver = false;
+  buildCells();
+  statusText.textContent = 'Your turn';
+  if(fullReset){
+    attempts = 5;
+    attemptsText.textContent = attempts;
+  }
+}
+
+const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function checkWinner(){
+  for(const line of WINS){
+    const [a,b,c]=line;
+    if(board[a] && board[a]===board[b] && board[b]===board[c]){
+      gameOver=true;
+      if(board[a]==='X'){
+        statusText.textContent='You win!';
+        setTimeout(()=>resetBoard(),900);
+      } else {
+        statusText.textContent='AI wins — answer a question';
+        setTimeout(()=>askQuestion(),500);
+      }
+      return true;
+    }
+  }
+  if(!board.includes('') && !gameOver){
+    statusText.textContent="It's a draw";
+    setTimeout(()=>resetBoard(),900);
+    return false;
+  }
+  return false;
+}
+
+function playerMove(i){
+  if(gameOver || board[i]!=='') return;
+  board[i]='X';
+  paintCell(i,'X');
+  checkWinner();
+  if(!gameOver){ statusText.textContent='AI thinking...'; setTimeout(()=>aiMove(),300);}
+}
+
+function aiMove(){
+  const diff=document.getElementById('difficulty').value;
+  const empty=board.map((v,i)=>v===''?i:null).filter(v=>v!==null);
+  if(empty.length===0){checkWinner();return;}
+  const choice=empty[Math.floor(Math.random()*empty.length)];
+  board[choice]='O'; paintCell(choice,'O'); checkWinner();
+  statusText.textContent='Your turn';
+}
+
+function askQuestion(){
+  const diff=document.getElementById('difficulty').value;
+  const q=generateQuestion(diff);
+  correctAnswer=q.answer;
+  document.getElementById('questionText').textContent=q.text;
+  document.getElementById('modalAttempts').textContent=attempts;
+  document.getElementById('answerInput').value='';
+  modalInstance.show();
+}
+
+function generateQuestion(diff){
+  let a=0,b=0,op='+',answer=0;
+  if(diff==='easy'){ a=Math.floor(Math.random()*10); b=Math.floor(Math.random()*10); op=Math.random()<0.5?'+':'-'; answer=op==='+'?a+b:a-b; }
+  else if(diff==='medium'){ a=Math.floor(Math.random()*25); b=Math.floor(Math.random()*25)+1; const ops=['+','-','*']; op=ops[Math.floor(Math.random()*3)]; answer=op==='+'?a+b:op==='-'?a-b:a*b;}
+  else{ a=Math.floor(Math.random()*60); b=Math.floor(Math.random()*60)+1; const ops=['+','-','*','/']; op=ops[Math.floor(Math.random()*4)]; 
+       if(op==='+') answer=a+b; if(op==='-') answer=a-b; if(op==='*') answer=a*b; if(op==='/'){ answer=Math.round((a/b)*10)/10;}}
+  return { text:`Solve: ${a} ${op} ${b} = ?`, answer };
+}
+
+document.getElementById('submitAnswerBtn').addEventListener('click',()=>{
+  const raw=document.getElementById('answerInput').value;
+  if(raw===''){alert('Enter answer'); return;}
+  let user=Number(raw);
+  if(Math.abs(user-correctAnswer)<0.001){ modalInstance.hide(); alert('Correct!'); resetBoard(); return;}
+  attempts--; document.getElementById('modalAttempts').textContent=attempts; attemptsText.textContent=attempts;
+  if(attempts<=0){ modalInstance.hide(); lockedOverlay.style.display='flex'; gameOver=true; return;}
+  else { const diff=document.getElementById('difficulty').value; const q=generateQuestion(diff); correctAnswer=q.answer; document.getElementById('questionText').textContent=q.text; document.getElementById('answerInput').value='';}
+});
+
+document.getElementById('resetBtn').addEventListener('click',()=>resetBoard(true));
+attemptsText.textContent=attempts;
+
+</script>
+</body>
+</html>
